@@ -1,6 +1,6 @@
 #!/bin/bash
 # img-bot 一键安装（Debian/Ubuntu，root，幂等）。NeoHeberg 终端里粘贴运行。
-# 可预先用环境变量传入: BOT_TOKEN=... KAGGLE_USERNAME=... KAGGLE_KEY=... bash install.sh
+# 可预先用环境变量传入: BOT_TOKEN=... KAGGLE_USERNAME=... KAGGLE_API_TOKEN=KGAT_... bash install.sh
 set -e
 APP_DIR=/opt/img-bot
 ENV_FILE=/etc/img-bot.env
@@ -26,16 +26,17 @@ done
 python3 -m py_compile "$APP_DIR/bot.py" "$APP_DIR/kernel_template.py"
 
 # 读旧配置（重复运行不丢密钥/主人）
-OLD_TOKEN=""; OLD_KUSER=""; OLD_KKEY=""; OLD_OWNER=""
+OLD_TOKEN=""; OLD_KUSER=""; OLD_KKEY=""; OLD_KTOKEN=""; OLD_OWNER=""
 if [ -f "$ENV_FILE" ]; then
   OLD_TOKEN=$(sed -n 's/^BOT_TOKEN=//p' "$ENV_FILE" | head -1)
   OLD_KUSER=$(sed -n 's/^KAGGLE_USERNAME=//p' "$ENV_FILE" | head -1)
   OLD_KKEY=$(sed -n 's/^KAGGLE_KEY=//p' "$ENV_FILE" | head -1)
+  OLD_KTOKEN=$(sed -n 's/^KAGGLE_API_TOKEN=//p' "$ENV_FILE" | head -1)
   OLD_OWNER=$(sed -n 's/^OWNER_ID=//p' "$ENV_FILE" | head -1)
 fi
 TOKEN="${BOT_TOKEN:-$OLD_TOKEN}"
 KUSER="${KAGGLE_USERNAME:-$OLD_KUSER}"
-KKEY="${KAGGLE_KEY:-$OLD_KKEY}"
+KTOKEN="${KAGGLE_API_TOKEN:-${OLD_KTOKEN:-${KAGGLE_KEY:-$OLD_KKEY}}}"
 OWNER="${OWNER_ID:-$OLD_OWNER}"
 
 if [ -z "$TOKEN" ]; then
@@ -49,16 +50,20 @@ esac
 if [ -z "$KUSER" ]; then
   printf "Kaggle 用户名（kaggle.com/settings 里看）: "; read -r KUSER < /dev/tty
 fi
-if [ -z "$KKEY" ]; then
-  echo "Kaggle API key: kaggle.com/settings -> API -> Create New Token，下载的 kaggle.json 里 key 那串。"
-  printf "粘贴 KAGGLE_KEY 后回车: "; read -r KKEY < /dev/tty
+if [ -z "$KTOKEN" ]; then
+  echo "Kaggle API 令牌: kaggle.com/settings -> API -> Generate New Token，复制 KGAT_ 开头那串（只显示一次）。"
+  printf "粘贴 Kaggle API 令牌（KGAT_...）后回车: "; read -r KTOKEN < /dev/tty
 fi
-[ -n "$KUSER" ] && [ -n "$KKEY" ] || { echo "Kaggle 用户名/key 不能为空，已中止"; exit 1; }
+case "$KTOKEN" in
+  KGAT_* ) ;;
+  * ) echo "提示: 不是 KGAT_ 开头，将按旧版 kaggle.json key（Basic Auth）处理" ;;
+esac
+[ -n "$KUSER" ] && [ -n "$KTOKEN" ] || { echo "Kaggle 用户名/令牌不能为空，已中止"; exit 1; }
 
 {
   printf 'BOT_TOKEN=%s\n' "$TOKEN"
   printf 'KAGGLE_USERNAME=%s\n' "$KUSER"
-  printf 'KAGGLE_KEY=%s\n' "$KKEY"
+  printf 'KAGGLE_API_TOKEN=%s\n' "$KTOKEN"
   [ -n "$OWNER" ] && printf 'OWNER_ID=%s\n' "$OWNER"
   printf 'OWNER_FILE=%s/owner.json\n' "$APP_DIR"
 } > "$ENV_FILE"

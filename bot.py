@@ -4,7 +4,7 @@
 
 流程：用户发提示词 -> 本机排队（一次一个）-> Kaggle API push kernel（GPU T4 + 联网）
 -> 轮询状态 -> 下载 output.png -> 发回 Telegram。
-纯标准库。环境变量：BOT_TOKEN / KAGGLE_USERNAME / KAGGLE_KEY（必填）
+纯标准库。环境变量：BOT_TOKEN / KAGGLE_USERNAME / KAGGLE_API_TOKEN（必填，KGAT_ 新令牌；旧 KAGGLE_KEY 亦可）
 可选：OWNER_ID / OWNER_FILE / KERNEL_SLUG / KERNEL_TITLE / JOB_TIMEOUT_SEC / POLL_SEC
 """
 import base64
@@ -25,6 +25,7 @@ import uuid
 TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 KAGGLE_USERNAME = os.environ.get("KAGGLE_USERNAME", "").strip()
 KAGGLE_KEY = os.environ.get("KAGGLE_KEY", "").strip()
+KAGGLE_API_TOKEN = os.environ.get("KAGGLE_API_TOKEN", "").strip() or KAGGLE_KEY
 OWNER_ID = os.environ.get("OWNER_ID", "").strip()
 _HERE = os.path.dirname(os.path.abspath(__file__))
 OWNER_FILE = os.environ.get("OWNER_FILE", os.path.join(_HERE, "owner.json"))
@@ -154,15 +155,21 @@ def parse_prompt(text):
     params["prompt"] = prompt
     return params
 
-# ---------------- Kaggle API（纯标准库，Basic Auth） ----------------
+# ---------------- Kaggle API（纯标准库） ----------------
+def kaggle_auth_header():
+    """新令牌 KGAT_... 走 Bearer；旧 kaggle.json 的 key 走 Basic Auth。"""
+    if KAGGLE_API_TOKEN.startswith("KGAT_"):
+        return f"Bearer {KAGGLE_API_TOKEN}"
+    auth = base64.b64encode(f"{KAGGLE_USERNAME}:{KAGGLE_API_TOKEN}".encode()).decode()
+    return f"Basic {auth}"
+
 def kaggle_request(method, path, params=None, body=None, timeout=60):
     url = KAGGLE_API + path
     if params:
         url += "?" + urllib.parse.urlencode(params)
     data = json.dumps(body).encode() if body is not None else None
-    auth = base64.b64encode(f"{KAGGLE_USERNAME}:{KAGGLE_KEY}".encode()).decode()
     req = urllib.request.Request(url, data=data, method=method, headers={
-        "Authorization": f"Basic {auth}",
+        "Authorization": kaggle_auth_header(),
         "Content-Type": "application/json",
         "User-Agent": "img-bot/1.0",
     })
@@ -327,7 +334,7 @@ def handle_message(msg):
 
 def main():
     missing = [n for n, v in (("BOT_TOKEN", TOKEN), ("KAGGLE_USERNAME", KAGGLE_USERNAME),
-                              ("KAGGLE_KEY", KAGGLE_KEY)) if not v]
+                              ("KAGGLE_API_TOKEN", KAGGLE_API_TOKEN)) if not v]
     if missing:
         print(f"缺少环境变量: {', '.join(missing)}", flush=True)
         sys.exit(1)

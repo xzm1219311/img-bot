@@ -8,7 +8,7 @@ import tempfile
 
 os.environ["BOT_TOKEN"] = "123456:TEST"
 os.environ["KAGGLE_USERNAME"] = "testuser"
-os.environ["KAGGLE_KEY"] = "testkey"
+os.environ["KAGGLE_API_TOKEN"] = "KGAT_testtoken"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bot
 
@@ -105,6 +105,13 @@ try:
     check("error status raises", False)
 except RuntimeError as e:
     check("error status raises with message", "GPU quota" in str(e))
+
+# 6. Kaggle 鉴权: KGAT_ -> Bearer, 旧 key -> Basic
+check("KGAT token uses Bearer", bot.kaggle_auth_header() == "Bearer KGAT_testtoken")
+bot.KAGGLE_API_TOKEN = "legacykey"
+check("legacy key uses Basic", bot.kaggle_auth_header() ==
+      "Basic " + base64.b64encode(b"testuser:legacykey").decode())
+bot.KAGGLE_API_TOKEN = "KGAT_testtoken"
 
 print("\n" + ("ALL PASS" if not fails else f"FAILED: {fails}"))
 sys.exit(1 if fails else 0)

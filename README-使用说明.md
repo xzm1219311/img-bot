@@ -8,9 +8,9 @@
 ### 1. Telegram 机器人 token
 Telegram 里找 **@BotFather** → 发 `/newbot` → 起名字 → 拿到 token（形如 `123456:ABC-DEF...`）。记下机器人用户名。
 
-### 2. Kaggle API key
-打开 https://www.kaggle.com/settings → 往下找 **API** → **Create New Token** → 下载 `kaggle.json`。
-里面有两样：`username`（你的 Kaggle 用户名）和 `key`（一长串）。都要用。
+### 2. Kaggle API 令牌
+打开 https://www.kaggle.com/settings → 往下找 **API** → **Generate New Token** → 复制 `KGAT_` 开头那串令牌（只显示一次，丢了就重新生成）。
+另外还要你的 Kaggle 用户名（个人主页地址 kaggle.com/你的用户名）。
 注意：Kaggle 账号要先完成手机号验证才能用 GPU（你的已验证）。
 
 ## 二、安装（NeoHeberg 终端粘贴一行）
@@ -19,7 +19,7 @@ Telegram 里找 **@BotFather** → 发 `/newbot` → 起名字 → 拿到 token�
 curl -fsSL https://cdn.jsdelivr.net/gh/xzm1219311/img-bot@main/install.sh | bash
 ```
 
-脚本会依次问你粘贴 BOT_TOKEN、Kaggle 用户名、Kaggle key（手机终端粘贴即可）。
+脚本会依次问你粘贴 BOT_TOKEN、Kaggle 用户名、Kaggle API 令牌（KGAT_ 开头，手机终端粘贴即可）。
 装完自动启动、开机自启。重复运行不丢配置。
 
 > 前提：GitHub 仓库 `xzm1219311/img-bot` 需为**公开**，jsDelivr 才能拉（代码里没有密钥，密钥只在服务器 `/etc/img-bot.env`，权限 600）。
